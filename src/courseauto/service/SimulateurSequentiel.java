@@ -5,38 +5,58 @@ import courseauto.modele.Participation;
 
 import java.util.List;
 
+/**
+ * Moteur de simulation séquentielle d'une course automobile (Fonctionnalités F3 et F4).
+ * Fait progresser les voitures tour par tour jusqu'à l'arrivée de tous les participants,
+ * puis affiche le classement final départagé selon les règles du cahier des charges.
+ */
 public class SimulateurSequentiel {
 
-    public int lancerSimulation(Course course) {
+    /**
+     * Lance et exécute la simulation complète d'une course configurée.
+     *
+     * @param course La course à simuler (doit contenir au moins 2 voitures)
+     * @throws IllegalArgumentException si la course est nulle
+     * @throws IllegalStateException    si la course n'est pas valide pour démarrer
+     */
+    public void lancerSimulation(Course course) {
         if (course == null) {
             throw new IllegalArgumentException("Aucune course à simuler.");
         }
 
+        // Vérification des préconditions (au moins 2 voitures inscrites, non démarrée)
         course.verifierConfiguration();
-
         course.setEstDemarree(true);
+
         double distanceTotale = course.getDistanceTotale();
         List<Participation> participants = course.getParticipants();
 
-        System.out.println("\n========== DÉBUT DE LA COURSE : " + course.getNom() + " ==========");
-        System.out.printf("Distance totale : %.1f km | Participants : %d\n", distanceTotale, participants.size());
+        System.out.println("\n=======================================================");
+        System.out.printf("  DÉPART DE LA COURSE : %s (%.1f km)\n", course.getNom(), distanceTotale);
+        System.out.println("=======================================================");
 
         int tour = 0;
         boolean toutesArrivees = false;
 
+        // Boucle de simulation tour par tour (F3)
         while (!toutesArrivees) {
             tour++;
-            System.out.println("\n--- Tour " + tour + " ---");
+            System.out.printf("\n--- Tour %d ---\n", tour);
             toutesArrivees = true;
 
             for (Participation p : participants) {
-                p.avancer(distanceTotale);
-                System.out.printf("  [%s] %s : %.1f / %.1f km%s\n",
-                        p.getVoiture().getId(),
+                if (!p.isEstArrivee()) {
+                    p.avancer(distanceTotale);
+                }
+
+                // Affichage de l'état de la voiture à l'issue du tour
+                String statut = p.isEstArrivee() ? " [ARRIVÉE !]" : "";
+                System.out.printf("  %-15s (%s) : %.1f / %.1f km%s\n",
                         p.getVoiture().getNom(),
+                        p.getVoiture().getId(),
                         p.getDistanceParcourue(),
                         distanceTotale,
-                        p.isEstArrivee() ? " -> ARRIVÉE ! (Tour " + p.getNbTours() + ")" : "");
+                        statut);
 
                 if (!p.isEstArrivee()) {
                     toutesArrivees = false;
@@ -44,54 +64,60 @@ public class SimulateurSequentiel {
             }
         }
 
-        course.calculerClassementSequentiel();
+        // Clôture de la course et calcul du classement final (F4)
         course.setEstTerminee(true);
+        course.calculerClassementSequentiel();
 
-        System.out.println("\n========== FIN DE LA SIMULATION (" + tour + " tours) ==========\n");
-        return tour;
+        afficherClassement(course);
     }
 
-    public void afficherResultats(Course course) {
+    /**
+     * Affiche le classement officiel d'une course terminée.
+     *
+     * @param course La course terminée
+     */
+    public void afficherClassement(Course course) {
         if (course == null || !course.isEstTerminee()) {
-            System.out.println("Aucun résultat disponible : aucune course n'a encore été terminée.");
+            System.out.println("Aucun classement disponible : la course n'est pas encore terminée.");
             return;
         }
-
         List<Participation> classement = course.getClassement();
         if (classement.isEmpty()) {
-            System.out.println("Le classement de cette course est vide.");
+            System.out.println("Aucun participant dans le classement.");
             return;
         }
 
-        int toursTotaux = 0;
+        // Le nombre total de tours de la simulation correspond au max des tours effectués
+        int totalToursSimulation = 0;
         for (Participation p : classement) {
-            if (p.getNbTours() > toursTotaux) {
-                toursTotaux = p.getNbTours();
+            if (p.getNbTours() > totalToursSimulation) {
+                totalToursSimulation = p.getNbTours();
             }
         }
 
         Participation gagnant = classement.get(0);
 
-        System.out.println("====================================================");
-        System.out.println("   RÉSULTATS : " + course.getNom() + " (" + course.getDistanceTotale() + " km)");
-        System.out.println("====================================================");
-        System.out.println("GAGNANT : " + gagnant.getVoiture().getNom() + " [" + gagnant.getVoiture().getId() + "]");
-        System.out.println("Nombre total de tours de la simulation : " + toursTotaux);
-        System.out.println("----------------------------------------------------");
+        System.out.println("\n=======================================================");
+        System.out.printf("  CLASSEMENT FINAL : %s (%.1f km)\n", course.getNom(), course.getDistanceTotale());
+        System.out.printf("  GAGNANT : [%s] %s (%s)\n",
+                gagnant.getVoiture().getId(),
+                gagnant.getVoiture().getNom(),
+                gagnant.getVoiture().getMarque());
+        System.out.printf("  Nombre total de tours de la simulation : %d tours\n", totalToursSimulation);
+        System.out.println("=======================================================");
 
         int rang = 1;
         for (Participation p : classement) {
             double tempsTheorique = p.getTempsTheorique(course.getDistanceTotale());
-            System.out.printf("%d. [%s] %s (%s) - Distance : %.1f km | Tours : %d | Temps théorique : %.2f tours\n",
-                    rang,
+            System.out.printf("  %d. [%s] %-15s (%s) | Distance : %.1f km | Tours : %d | Temps théorique : %.2f tours\n",
+                    rang++,
                     p.getVoiture().getId(),
                     p.getVoiture().getNom(),
                     p.getVoiture().getMarque(),
                     p.getDistanceParcourue(),
                     p.getNbTours(),
                     tempsTheorique);
-            rang++;
         }
-        System.out.println("====================================================\n");
+        System.out.println("=======================================================\n");
     }
 }

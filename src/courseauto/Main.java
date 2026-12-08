@@ -1,5 +1,7 @@
 package courseauto;
 
+import courseauto.concurrent.SimulateurConcurrent;
+import courseauto.concurrent.SimulateurPoolThreads;
 import courseauto.modele.Course;
 import courseauto.modele.Voiture;
 import courseauto.service.GestionCourse;
@@ -9,244 +11,216 @@ import java.util.List;
 import java.util.Scanner;
 
 public class Main {
+    private static final GestionCourse gestion = new GestionCourse();
+    private static final SimulateurSequentiel simulateur = new SimulateurSequentiel();
+    private static final SimulateurConcurrent simulateurConcurrent = new SimulateurConcurrent();
+    private static final SimulateurPoolThreads simulateurPool = new SimulateurPoolThreads();
+    private static final Scanner scanner = new Scanner(System.in);
 
     public static void main(String[] args) {
-        GestionCourse gestionCourse = new GestionCourse();
-        SimulateurSequentiel simulateur = new SimulateurSequentiel();
-
-        boolean modeAuto = false;
-        for (String arg : args) {
-            if ("--auto".equalsIgnoreCase(arg.trim())) {
-                modeAuto = true;
-                break;
-            }
+        if (args.length > 0 && "--auto".equalsIgnoreCase(args[0])) {
+            executerModeAutomatique();
+            return;
         }
-
-        if (modeAuto) {
-            executerModeAutomatique(gestionCourse, simulateur);
-        } else {
-            executerModeInteractif(gestionCourse, simulateur);
-        }
+        executerModeInteractif();
     }
-    private static void executerModeAutomatique(GestionCourse gestionCourse, SimulateurSequentiel simulateur) {
-        System.out.println("=== MODE AUTOMATIQUE ACTIVÉ ===");
-        try {
-            gestionCourse.ajouterVoiture(new Voiture("V1", "SF-24", "Ferrari", 35.0));
-            gestionCourse.ajouterVoiture(new Voiture("V2", "RB20", "Red Bull", 36.0));
-            gestionCourse.ajouterVoiture(new Voiture("V3", "W15", "Mercedes", 30.0));
-            gestionCourse.ajouterVoiture(new Voiture("V4", "MCL38", "McLaren", 35.0)); 
 
-            Course course = gestionCourse.creerCourse("C-AUTO", "Grand Prix Automatique", 100.0);
-            gestionCourse.inscrireVoitureACourse("V1");
-            gestionCourse.inscrireVoitureACourse("V2");
-            gestionCourse.inscrireVoitureACourse("V3");
-            gestionCourse.inscrireVoitureACourse("V4");
+    private static void executerModeAutomatique() {
+        System.out.println("=== MODE AUTOMATIQUE : SIMULATION DE COURSE ===");
+        try {
+            gestion.ajouterVoiture(new Voiture("V1", "SF-24", "Ferrari", 120.0));
+            gestion.ajouterVoiture(new Voiture("V2", "RB20", "Red Bull", 100.0));
+            gestion.ajouterVoiture(new Voiture("V3", "W15", "Mercedes", 110.0));
+
+            Course course = gestion.creerCourse("GP-AUTO", "Grand Prix de Monza", 300.0);
+            gestion.inscrireVoitureACourse("V1");
+            gestion.inscrireVoitureACourse("V2");
+            gestion.inscrireVoitureACourse("V3");
 
             System.out.println(course.getDetailsConfiguration());
-
             simulateur.lancerSimulation(course);
-            gestionCourse.archiverCourseTerminee();
-
-            simulateur.afficherResultats(gestionCourse.getDerniersResultatsDisponibles());
-
+            gestion.archiverCourseTerminee();
+            System.out.println("Exécution automatique terminée avec succès.");
         } catch (Exception e) {
-            System.err.println("Erreur lors de l'exécution du mode automatique : " + e.getMessage());
+            System.err.println("Erreur critique en mode automatique : " + e.getMessage());
             System.exit(1);
         }
     }
 
-    private static void executerModeInteractif(GestionCourse gestionCourse, SimulateurSequentiel simulateur) {
-        Scanner scanner = new Scanner(System.in);
-        boolean quitter = false;
+    public static void executerModeInteractif() {
+        int choix = -1;
 
-        while (!quitter) {
-            afficherMenu();
-            int choix = lireEntier(scanner, "Votre choix : ");
+        do {
+            System.out.println("\n================ MENU PRINCIPAL ================");
+            System.out.println("  --- Gestion des Voitures (F1) ---");
+            System.out.println("  1. Ajouter une voiture");
+            System.out.println("  2. Lister les voitures");
+            System.out.println("  3. Modifier une voiture");
+            System.out.println("  4. Supprimer une voiture");
+            System.out.println("  5. Rechercher une voiture");
+            System.out.println("  --- Gestion de la Course (F2) ---");
+            System.out.println("  6. Créer une nouvelle course");
+            System.out.println("  7. Inscrire une voiture à la course");
+            System.out.println("  8. Consulter la course configurée");
+            System.out.println("  --- Simulation & Résultats (F3, F4 & Partie 2) ---");
+            System.out.println("  9. Lancer la simulation séquentielle");
+            System.out.println("  10. Consulter les derniers résultats");
+            System.out.println("  11. Lancer la simulation concurrente (1 thread / voiture)");
+            System.out.println("  12. Lancer la simulation concurrente (Pool de 3 threads)");
+            System.out.println("  0. Quitter");
+            System.out.println("================================================");
+            System.out.print("Votre choix : ");
 
-            try {
-                switch (choix) {
-                    case 1:
-                        gererAjoutVoiture(scanner, gestionCourse);
-                        break;
-                    case 2:
-                        gererAffichageVoitures(gestionCourse);
-                        break;
-                    case 3:
-                        gererRechercheVoiture(scanner, gestionCourse);
-                        break;
-                    case 4:
-                        gererModificationVoiture(scanner, gestionCourse);
-                        break;
-                    case 5:
-                        gererSuppressionVoiture(scanner, gestionCourse);
-                        break;
-                    case 6:
-                        gererConfigurationCourse(scanner, gestionCourse);
-                        break;
-                    case 7:
-                        gererDemarrageCourse(gestionCourse, simulateur);
-                        break;
-                    case 8:
-                        simulateur.afficherResultats(gestionCourse.getDerniersResultatsDisponibles());
-                        break;
-                    case 0:
-                        quitter = true;
-                        System.out.println("Fermeture de l'application. À bientôt !");
-                        break;
-                    default:
-                        System.out.println("Erreur : Choix invalide. Veuillez saisir un chiffre entre 0 et 8.");
+            if (scanner.hasNextInt()) {
+                choix = scanner.nextInt();
+                scanner.nextLine(); // Consomme le retour à la ligne
+
+                try {
+                    switch (choix) {
+                        case 1:
+                            System.out.println("\n--- Ajout d'une voiture ---");
+                            System.out.print("Identifiant (ex: V1) : ");
+                            String idAjout = scanner.nextLine();
+                            System.out.print("Nom du modèle (ex: SF-24) : ");
+                            String nomAjout = scanner.nextLine();
+                            System.out.print("Marque (ex: Ferrari) : ");
+                            String marqueAjout = scanner.nextLine();
+                            System.out.print("Vitesse en km/tour (> 0) : ");
+                            double vitesseAjout = Double.parseDouble(scanner.nextLine().replace(',', '.'));
+
+                            Voiture vAjout = new Voiture(idAjout, nomAjout, marqueAjout, vitesseAjout);
+                            gestion.ajouterVoiture(vAjout);
+                            System.out.println("[OK] Voiture ajoutée : " + vAjout);
+                            break;
+
+                        case 2:
+                            System.out.println("\n--- Liste des voitures enregistrées ---");
+                            List<Voiture> liste = gestion.listerVoitures();
+                            if (liste.isEmpty()) {
+                                System.out.println("Aucune voiture enregistrée.");
+                            } else {
+                                for (Voiture v : liste) {
+                                    String verrou = gestion.estVoitureVerrouillee(v.getId()) ? " [INSCRITE - VERROUILLÉE]" : "";
+                                    System.out.println("  - " + v + verrou);
+                                }
+                            }
+                            break;
+
+                        case 3:
+                            System.out.println("\n--- Modification d'une voiture ---");
+                            System.out.print("Identifiant de la voiture à modifier : ");
+                            String idModif = scanner.nextLine();
+                            System.out.print("Nouveau nom : ");
+                            String nomModif = scanner.nextLine();
+                            System.out.print("Nouvelle marque : ");
+                            String marqueModif = scanner.nextLine();
+                            System.out.print("Nouvelle vitesse (> 0) : ");
+                            double vitesseModif = Double.parseDouble(scanner.nextLine().replace(',', '.'));
+
+                            gestion.modifierVoiture(idModif, nomModif, marqueModif, vitesseModif);
+                            System.out.println("[OK] Voiture '" + idModif + "' mise à jour avec succès.");
+                            break;
+
+                        case 4:
+                            System.out.println("\n--- Suppression d'une voiture ---");
+                            System.out.print("Identifiant de la voiture à supprimer : ");
+                            String idSuppr = scanner.nextLine();
+
+                            gestion.supprimerVoiture(idSuppr);
+                            System.out.println("[OK] Voiture '" + idSuppr + "' supprimée.");
+                            break;
+
+                        case 5:
+                            System.out.println("\n--- Recherche d'une voiture ---");
+                            System.out.print("Identifiant de la voiture recherchée : ");
+                            String idRecherche = scanner.nextLine();
+
+                            Voiture vRecherche = gestion.rechercherVoiture(idRecherche);
+                            if (vRecherche == null) {
+                                System.out.println("[INFO] Aucune voiture trouvée avec l'identifiant '" + idRecherche + "'.");
+                            } else {
+                                String verrou = gestion.estVoitureVerrouillee(vRecherche.getId()) ? " [INSCRITE - VERROUILLÉE]" : "";
+                                System.out.println("[OK] Voiture trouvée : " + vRecherche + verrou);
+                            }
+                            break;
+
+                        case 6:
+                            System.out.println("\n--- Création d'une nouvelle course ---");
+                            System.out.print("Identifiant de la course (ex: GP1) : ");
+                            String idCourse = scanner.nextLine();
+                            System.out.print("Nom de la course (ex: Grand Prix de Monaco) : ");
+                            String nomCourse = scanner.nextLine();
+                            System.out.print("Distance totale en km (> 0) : ");
+                            double distance = Double.parseDouble(scanner.nextLine().replace(',', '.'));
+
+                            Course cCreee = gestion.creerCourse(idCourse, nomCourse, distance);
+                            System.out.println("[OK] Course configurée : " + cCreee.getNom() + " (" + cCreee.getDistanceTotale() + " km)");
+                            break;
+
+                        case 7:
+                            System.out.println("\n--- Inscription d'une voiture à la course ---");
+                            System.out.print("Identifiant de la voiture à inscrire : ");
+                            String idVoiture = scanner.nextLine();
+
+                            gestion.inscrireVoitureACourse(idVoiture);
+                            System.out.println("[OK] Voiture '" + idVoiture + "' inscrite à la course.");
+                            break;
+
+                        case 8:
+                            Course cConsultee = gestion.getCourseActuelle();
+                            if (cConsultee == null) {
+                                System.out.println("\nAucune course n'est actuellement configurée.");
+                            } else {
+                                System.out.println("\n" + cConsultee.getDetailsConfiguration());
+                            }
+                            break;
+
+                        case 9:
+                            simulateur.lancerSimulation(gestion.getCourseActuelle());
+                            gestion.archiverCourseTerminee();
+                            break;
+
+                        case 10:
+                            Course derniere = gestion.getDerniersResultatsDisponibles();
+                            if (derniere == null) {
+                                System.out.println("\nAucune course n'a encore été terminée.");
+                            } else {
+                                simulateur.afficherClassement(derniere);
+                            }
+                            break;
+
+                        case 11:
+                            simulateurConcurrent.lancer(gestion.getCourseActuelle());
+                            gestion.archiverCourseTerminee();
+                            break;
+
+                        case 12:
+                            simulateurPool.lancer(gestion.getCourseActuelle());
+                            gestion.archiverCourseTerminee();
+                            break;
+
+                        case 0:
+                            System.out.println("Fermeture de l'application. À bientôt !");
+                            break;
+
+                        default:
+                            System.out.println("[ERREUR] Choix invalide. Veuillez saisir un numéro entre 0 et 12.");
+                            break;
+                    }
+                } catch (NumberFormatException e) {
+                    System.out.println("\n[ERREUR DE SAISIE] Veuillez entrer un nombre valide (ex: 120.5).");
+                } catch (IllegalArgumentException | IllegalStateException e) {
+                    System.out.println("\n[REFUS MÉTIER] " + e.getMessage());
+                } catch (Exception e) {
+                    System.out.println("\n[ERREUR INATTENDUE] " + e.getMessage());
                 }
-            } catch (IllegalArgumentException | IllegalStateException e) {
-                System.out.println("Erreur : " + e.getMessage());
-            } catch (Exception e) {
-                System.out.println("Une erreur inattendue est survenue : " + e.getMessage());
-            }
-        }
 
+            } else {
+                System.out.println("[ERREUR] Veuillez saisir un numéro entre 0 et 12.");
+                scanner.next(); // Vide la mauvaise saisie non entière
+            }
+
+        } while (choix != 0);
         scanner.close();
-    }
-
-    private static void afficherMenu() {
-        System.out.println("\n========================================");
-        System.out.println("    GESTION DE COURSES AUTOMOBILES");
-        System.out.println("========================================");
-        System.out.println("1. Ajouter une voiture");
-        System.out.println("2. Afficher les voitures");
-        System.out.println("3. Rechercher une voiture");
-        System.out.println("4. Modifier une voiture");
-        System.out.println("5. Supprimer une voiture");
-        System.out.println("----------------------------------------");
-        System.out.println("6. Créer et configurer une course");
-        System.out.println("7. Démarrer une course");
-        System.out.println("8. Consulter les résultats");
-        System.out.println("0. Quitter");
-        System.out.println("========================================");
-    }
-
-    private static void gererAjoutVoiture(Scanner scanner, GestionCourse gestionCourse) {
-        System.out.println("\n--- Ajouter une voiture ---");
-        System.out.print("Identifiant : ");
-        String id = scanner.nextLine();
-        System.out.print("Nom : ");
-        String nom = scanner.nextLine();
-        System.out.print("Marque : ");
-        String marque = scanner.nextLine();
-        double vitesse = lireDouble(scanner, "Vitesse (km/tour) : ");
-
-        Voiture v = new Voiture(id, nom, marque, vitesse);
-        gestionCourse.ajouterVoiture(v);
-        System.out.println("Succès : Voiture ajoutée -> " + v);
-    }
-
-    private static void gererAffichageVoitures(GestionCourse gestionCourse) {
-        System.out.println("\n--- Liste des voitures enregistrées ---");
-        List<Voiture> voitures = gestionCourse.listerVoitures();
-        if (voitures.isEmpty()) {
-            System.out.println("Aucune voiture enregistrée pour le moment.");
-        } else {
-            for (Voiture v : voitures) {
-                System.out.println("  - " + v);
-            }
-        }
-    }
-
-    private static void gererRechercheVoiture(Scanner scanner, GestionCourse gestionCourse) {
-        System.out.println("\n--- Rechercher une voiture ---");
-        System.out.print("Identifiant de la voiture : ");
-        String id = scanner.nextLine().trim();
-        Voiture v = gestionCourse.rechercherVoiture(id);
-        if (v == null) {
-            System.out.println("Aucune voiture trouvée avec l'identifiant '" + id + "'.");
-        } else {
-            System.out.println("Voiture trouvée : " + v);
-        }
-    }
-
-    private static void gererModificationVoiture(Scanner scanner, GestionCourse gestionCourse) {
-        System.out.println("\n--- Modifier une voiture ---");
-        System.out.print("Identifiant de la voiture à modifier : ");
-        String id = scanner.nextLine().trim();
-        System.out.print("Nouveau nom : ");
-        String nom = scanner.nextLine();
-        System.out.print("Nouvelle marque : ");
-        String marque = scanner.nextLine();
-        double vitesse = lireDouble(scanner, "Nouvelle vitesse (km/tour) : ");
-
-        gestionCourse.modifierVoiture(id, nom, marque, vitesse);
-        System.out.println("Succès : La voiture '" + id + "' a été mise à jour.");
-    }
-
-    private static void gererSuppressionVoiture(Scanner scanner, GestionCourse gestionCourse) {
-        System.out.println("\n--- Supprimer une voiture ---");
-        System.out.print("Identifiant de la voiture à supprimer : ");
-        String id = scanner.nextLine().trim();
-        gestionCourse.supprimerVoiture(id);
-        System.out.println("Succès : La voiture '" + id + "' a été supprimée.");
-    }
-
-    private static void gererConfigurationCourse(Scanner scanner, GestionCourse gestionCourse) {
-        System.out.println("\n--- Créer et configurer une course ---");
-        System.out.print("Identifiant de la course : ");
-        String id = scanner.nextLine();
-        System.out.print("Nom de la course : ");
-        String nom = scanner.nextLine();
-        double distance = lireDouble(scanner, "Distance totale (km) : ");
-
-        Course course = gestionCourse.creerCourse(id, nom, distance);
-        System.out.println("Course créée. Sélectionnez maintenant les voitures participantes (au moins 2).");
-        gererAffichageVoitures(gestionCourse);
-
-        while (true) {
-            System.out.print("Entrez l'ID d'une voiture à inscrire (ou tapez 'FIN' pour terminer) : ");
-            String saisie = scanner.nextLine().trim();
-            if ("FIN".equalsIgnoreCase(saisie)) {
-                break;
-            }
-            try {
-                gestionCourse.inscrireVoitureACourse(saisie);
-                System.out.println("  -> Voiture '" + saisie + "' inscrite !");
-            } catch (IllegalArgumentException | IllegalStateException e) {
-                System.out.println("  -> Impossible d'inscrire cette voiture : " + e.getMessage());
-            }
-        }
-
-        System.out.println("\n" + course.getDetailsConfiguration());
-        if (course.getParticipants().size() < 2) {
-            System.out.println("Attention : Moins de 2 voitures sont inscrites. Vous ne pourrez pas démarrer cette course tant que ce minimum n'est pas atteint.");
-        }
-    }
-
-    private static void gererDemarrageCourse(GestionCourse gestionCourse, SimulateurSequentiel simulateur) {
-        Course course = gestionCourse.getCourseActuelle();
-        if (course == null) {
-            throw new IllegalStateException("Aucune course n'est configurée. Utilisez d'abord l'option 6.");
-        }
-        simulateur.lancerSimulation(course);
-        gestionCourse.archiverCourseTerminee();
-    }
-
-
-    private static int lireEntier(Scanner scanner, String message) {
-        while (true) {
-            System.out.print(message);
-            String ligne = scanner.nextLine().trim();
-            try {
-                return Integer.parseInt(ligne);
-            } catch (NumberFormatException e) {
-                System.out.println("Erreur : Veuillez saisir un nombre entier valide.");
-            }
-        }
-    }
-
-    private static double lireDouble(Scanner scanner, String message) {
-        while (true) {
-            System.out.print(message);
-            String ligne = scanner.nextLine().trim().replace(',', '.');
-            try {
-                return Double.parseDouble(ligne);
-            } catch (NumberFormatException e) {
-                System.out.println("Erreur : Veuillez saisir un nombre valide (ex: 25.5).");
-            }
-        }
     }
 }

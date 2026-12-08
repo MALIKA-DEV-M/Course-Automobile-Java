@@ -33,7 +33,7 @@ public class TestCourseAutomobile {
 
     // Test 1 : Création d'une voiture et encapsulations
     private static void test1_CreationVoiture() {
-        Voiture v = new Voiture("V1", "SF-24", "Ferrari", 120.0);
+        Voiture v = new Voiture("V1", "SF-24", "Ferrari", 999.0);
         verifier("V1".equals(v.getId()), "L'ID de la voiture doit être V1");
         verifier("SF-24".equals(v.getNom()), "Le nom doit être SF-24");
         verifier("Ferrari".equals(v.getMarque()), "La marque doit être Ferrari");

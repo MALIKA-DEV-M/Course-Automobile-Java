@@ -16,6 +16,13 @@ pipeline {
             }
         }
 
-        
+        stage('Deploy Docker') {
+            steps {
+                // Construit l'image et exécute la simulation en conteneur uniquement si les tests passent
+                sh 'docker build -t course-automobile .'
+                sh 'docker run --rm course-automobile'
+            }
+        }
+ 
     }
 }
